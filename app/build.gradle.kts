@@ -48,6 +48,7 @@ extensions.configure<ApplicationExtension>("android") {
             applicationId = "app.mlauncher"
             resValue("string", "app_name", "Multi Launcher")
             resValue("bool", "is_play_store", "false")
+            resValue("bool", "is_cognitive_os", "false")
         }
 
         create("play") {
@@ -55,6 +56,7 @@ extensions.configure<ApplicationExtension>("android") {
             applicationId = "app.mlauncher"
             resValue("string", "app_name", "Multi Launcher")
             resValue("bool", "is_play_store", "true")
+            resValue("bool", "is_cognitive_os", "false")
         }
 
         create("beta") {
@@ -63,6 +65,7 @@ extensions.configure<ApplicationExtension>("android") {
             versionNameSuffix = "-beta"
             resValue("string", "app_name", "Multi Launcher Beta")
             resValue("bool", "is_play_store", "false")
+            resValue("bool", "is_cognitive_os", "false")
         }
 
         create("alpha") {
@@ -71,6 +74,7 @@ extensions.configure<ApplicationExtension>("android") {
             versionNameSuffix = "-alpha"
             resValue("string", "app_name", "Multi Launcher Alpha")
             resValue("bool", "is_play_store", "false")
+            resValue("bool", "is_cognitive_os", "false")
         }
 
         create("nightly") {
@@ -79,24 +83,37 @@ extensions.configure<ApplicationExtension>("android") {
             versionNameSuffix = "-nightly"
             resValue("string", "app_name", "Multi Launcher Nightly")
             resValue("bool", "is_play_store", "false")
+            resValue("bool", "is_cognitive_os", "false")
+        }
+
+        create("cognitiveOs") {
+            dimension = "channel"
+            applicationId = "org.thearxfoundation.cognitiveos.launcher"
+            versionNameSuffix = "-cognitiveOs"
+            resValue("string", "app_name", "Cognitive OS")
+            resValue("bool", "is_play_store", "false")
+            resValue("bool", "is_cognitive_os", "true")
         }
     }
 
     signingConfigs {
-        create("release") {
-            val keystoreFile = rootProject.file("app/mLauncher.jks")
+        val hasReleaseKeys = System.getenv("KEY_STORE_PASSWORD") != null ||
+            project.findProperty("KEY_STORE_PASSWORD") != null
 
-            println("Using keystore: ${keystoreFile.absolutePath} (${keystoreFile.length()} bytes)")
+        if (hasReleaseKeys) {
+            create("release") {
+                val keystoreFile = rootProject.file("app/mLauncher.jks")
 
-            fun required(name: String): String =
-                System.getenv(name)
-                    ?: project.findProperty(name) as String?
-                    ?: error("Missing required environment variable: $name")
+                fun required(name: String): String =
+                    System.getenv(name)
+                        ?: project.findProperty(name) as String?
+                        ?: error("Missing required environment variable: $name")
 
-            storeFile = keystoreFile
-            storePassword = required("KEY_STORE_PASSWORD")
-            keyAlias = required("KEY_ALIAS")
-            keyPassword = required("KEY_PASSWORD")
+                storeFile = keystoreFile
+                storePassword = required("KEY_STORE_PASSWORD")
+                keyAlias = required("KEY_ALIAS")
+                keyPassword = required("KEY_PASSWORD")
+            }
         }
     }
 
@@ -121,7 +138,7 @@ extensions.configure<ApplicationExtension>("android") {
                 "proguard-rules.pro"
             )
 
-            signingConfig = signingConfigs["release"]
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs["debug"]
 
             resValue("string", "app_version", baseVersionName)
             resValue("string", "empty", "")

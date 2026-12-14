@@ -3,6 +3,7 @@ package com.github.codeworkscreativehub.mlauncher
 import android.app.Application
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import com.github.codeworkscreativehub.common.AppLogger
 import com.github.codeworkscreativehub.common.CrashHandler
 import com.github.codeworkscreativehub.mlauncher.data.Constants
 import com.github.codeworkscreativehub.mlauncher.data.Prefs
@@ -14,6 +15,7 @@ import java.util.concurrent.Executors
 class Mlauncher : Application() {
     companion object {
         private var appContext: Context? = null
+        private const val COGNITIVE_OS_SEEDED = "COGNITIVE_OS_SEEDED"
 
         fun getContext(): Context {
             return appContext ?: throw IllegalStateException(
@@ -26,6 +28,10 @@ class Mlauncher : Application() {
             appContext = context
 
             val prefs = Prefs(context)
+
+            if (isCognitiveOs(context)) {
+                seedCognitiveOsDefaults(context, prefs)
+            }
 
             // 🌓 Set theme mode once at app startup
             val themeMode = when (prefs.appTheme) {
@@ -52,6 +58,36 @@ class Mlauncher : Application() {
             CrashHandler.logUserAction("App Launched")
 
             FontManager.reloadFont(context)
+        }
+
+        private fun isCognitiveOs(context: Context): Boolean {
+            return try {
+                val resId = context.resources.getIdentifier("is_cognitive_os", "bool", context.packageName)
+                resId != 0 && context.resources.getBoolean(resId)
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        private fun seedCognitiveOsDefaults(context: Context, prefs: Prefs) {
+            if (prefs.prefsNormal.getBoolean(COGNITIVE_OS_SEEDED, false)) return
+
+            try {
+                val resId = context.resources.getIdentifier("cognitive_os_defaults", "raw", context.packageName)
+                if (resId == 0) return
+
+                val json = context.resources.openRawResource(resId)
+                    .bufferedReader()
+                    .use { it.readText() }
+
+                prefs.loadFromString(json)
+                prefs.setOnboardingCompleted(true)
+                prefs.prefsNormal.edit().putBoolean(COGNITIVE_OS_SEEDED, true).apply()
+
+                AppLogger.d("CognitiveOS", "Defaults seeded from cognitive_os_defaults.json")
+            } catch (e: Exception) {
+                AppLogger.e("CognitiveOS", "Failed to seed defaults", e)
+            }
         }
     }
 }
