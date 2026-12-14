@@ -1,0 +1,33 @@
+{
+  "_comment": "Packages shown in the app drawer. Everything else is hidden.",
+  "whitelist": [
+    "org.thearxfoundation.cognitiveos.launcher",
+    "org.thearxfoundation.cognitiveos.launcher.debug",
+    "org.fdroid.fdroid",
+    "com.aurora.store",
+    "org.mozilla.fennec_fdroid",
+    "org.mozilla.firefox",
+    "com.fsck.k9",
+    "com.kunzisoft.keepass.libre",
+    "org.fossify.gallery",
+    "org.fossify.filemanager",
+    "org.fossify.calendar",
+    "org.fossify.contacts",
+    "org.fossify.clock",
+    "org.fossify.calculator",
+    "org.fossify.notes",
+    "org.fossify.messages",
+    "org.fossify.phone",
+    "app.organicmaps",
+    "com.samsung.android.dialer",
+    "com.samsung.android.messaging",
+    "com.samsung.android.contacts",
+    "com.sec.android.app.myfiles",
+    "com.sec.android.app.camera",
+    "com.sec.android.app.clockpackage",
+    "com.sec.android.app.popupcalculator",
+    "com.android.settings",
+    "com.android.chrome",
+    "com.android.vending"
+  ]
+}

@@ -102,14 +102,14 @@ extensions.configure<ApplicationExtension>("android") {
 
         if (hasReleaseKeys) {
             create("release") {
-                val keystoreFile = rootProject.file("app/mLauncher.jks")
-
                 fun required(name: String): String =
                     System.getenv(name)
                         ?: project.findProperty(name) as String?
                         ?: error("Missing required environment variable: $name")
 
-                storeFile = keystoreFile
+                val keystorePath = System.getenv("KEY_STORE_FILE")
+                    ?: project.findProperty("KEY_STORE_FILE") as String?
+                storeFile = if (keystorePath != null) file(keystorePath) else rootProject.file("app/mLauncher.jks")
                 storePassword = required("KEY_STORE_PASSWORD")
                 keyAlias = required("KEY_ALIAS")
                 keyPassword = required("KEY_PASSWORD")

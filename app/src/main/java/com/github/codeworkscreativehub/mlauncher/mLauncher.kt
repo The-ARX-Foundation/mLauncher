@@ -3,6 +3,8 @@ package com.github.codeworkscreativehub.mlauncher
 import android.app.Application
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import androidx.appcompat.app.AppCompatDelegate
 import com.github.codeworkscreativehub.common.AppLogger
@@ -12,6 +14,7 @@ import com.github.codeworkscreativehub.mlauncher.data.Prefs
 import com.github.codeworkscreativehub.mlauncher.helper.FontManager
 import com.github.codeworkscreativehub.mlauncher.helper.IconCacheTarget
 import com.github.codeworkscreativehub.mlauncher.helper.IconPackHelper
+import org.json.JSONObject
 import java.util.concurrent.Executors
 
 class Mlauncher : Application() {
@@ -33,6 +36,7 @@ class Mlauncher : Application() {
 
             if (isCognitiveOs(context)) {
                 seedCognitiveOsDefaults(context, prefs)
+                enforceAppWhitelist(context, prefs)
             }
 
             // 🌓 Set theme mode once at app startup
@@ -92,6 +96,44 @@ class Mlauncher : Application() {
                 AppLogger.d("CognitiveOS", "Defaults seeded from cognitive_os_defaults.json")
             } catch (e: Exception) {
                 AppLogger.e("CognitiveOS", "Failed to seed defaults", e)
+            }
+        }
+
+        private fun enforceAppWhitelist(context: Context, prefs: Prefs) {
+            try {
+                val resId = context.resources.getIdentifier(
+                    "cognitive_os_app_whitelist", "raw", context.packageName
+                )
+                if (resId == 0) return
+
+                val json = context.resources.openRawResource(resId)
+                    .bufferedReader().use { it.readText() }
+                val whitelistArray = JSONObject(json).getJSONArray("whitelist")
+                val whitelist = mutableSetOf<String>()
+                for (i in 0 until whitelistArray.length()) {
+                    whitelist.add(whitelistArray.getString(i))
+                }
+
+                val pm = context.packageManager
+                val launchIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val launchableApps = pm.queryIntentActivities(launchIntent, PackageManager.MATCH_ALL)
+
+                val toHide = mutableSetOf<String>()
+                for (ri in launchableApps) {
+                    val pkg = ri.activityInfo.packageName
+                    if (pkg !in whitelist) {
+                        toHide.add(pkg)
+                    }
+                }
+
+                if (toHide.isNotEmpty()) {
+                    val current = prefs.hiddenApps
+                    current.addAll(toHide)
+                    prefs.hiddenApps = current
+                    AppLogger.d("CognitiveOS", "Whitelist enforced: ${toHide.size} apps hidden")
+                }
+            } catch (e: Exception) {
+                AppLogger.e("CognitiveOS", "Failed to enforce app whitelist", e)
             }
         }
 

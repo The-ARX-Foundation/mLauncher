@@ -1,0 +1,82 @@
+# Cognitive OS Launcher — CI Build
+#
+# Builds the cognitiveOs debug APK on every push/PR to the cognitive-os branch.
+# Release builds run only on push (not PRs) and only when signing secrets are configured.
+#
+# Required GitHub secrets for release builds:
+#   RELEASE_STORE_FILE_BASE64  — base64-encoded signing keystore (mLauncher.jks)
+#   RELEASE_STORE_PASSWORD     — keystore password
+#   RELEASE_KEY_ALIAS          — key alias (e.g. "cognitive-os")
+#   RELEASE_KEY_PASSWORD       — key password
+
+name: Build Cognitive OS Launcher
+
+on:
+  push:
+    branches: [cognitive-os]
+  pull_request:
+    branches: [cognitive-os]
+
+jobs:
+  build-cognitive-os:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build debug APK
+        run: ./gradlew assembleCognitiveOsDebug --no-daemon
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CognitiveOS-Launcher-debug
+          path: app/build/outputs/apk/cognitiveOs/debug/app-cognitiveOs-debug.apk
+
+      - name: Decode signing keystore
+        if: github.event_name == 'push' && env.HAS_RELEASE_SECRETS == 'true'
+        run: |
+          echo "${{ secrets.RELEASE_STORE_FILE_BASE64 }}" | base64 -d > app/mLauncher.jks
+        env:
+          HAS_RELEASE_SECRETS: ${{ secrets.RELEASE_STORE_FILE_BASE64 != '' }}
+
+      - name: Build release APK
+        if: github.event_name == 'push' && env.HAS_RELEASE_SECRETS == 'true'
+        run: ./gradlew assembleCognitiveOsRelease --no-daemon
+        env:
+          HAS_RELEASE_SECRETS: ${{ secrets.RELEASE_STORE_FILE_BASE64 != '' }}
+          KEY_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+
+      - name: Upload release APK
+        if: github.event_name == 'push' && env.HAS_RELEASE_SECRETS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CognitiveOS-Launcher-release
+          path: app/build/outputs/apk/cognitiveOs/release/app-cognitiveOs-release.apk
+        env:
+          HAS_RELEASE_SECRETS: ${{ secrets.RELEASE_STORE_FILE_BASE64 != '' }}
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f app/mLauncher.jks
