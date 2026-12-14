@@ -1,7 +1,9 @@
 package com.github.codeworkscreativehub.mlauncher
 
 import android.app.Application
+import android.app.WallpaperManager
 import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.appcompat.app.AppCompatDelegate
 import com.github.codeworkscreativehub.common.AppLogger
 import com.github.codeworkscreativehub.common.CrashHandler
@@ -82,11 +84,30 @@ class Mlauncher : Application() {
 
                 prefs.loadFromString(json)
                 prefs.setOnboardingCompleted(true)
+
+                setLockScreenWallpaper(context)
+
                 prefs.prefsNormal.edit().putBoolean(COGNITIVE_OS_SEEDED, true).apply()
 
                 AppLogger.d("CognitiveOS", "Defaults seeded from cognitive_os_defaults.json")
             } catch (e: Exception) {
                 AppLogger.e("CognitiveOS", "Failed to seed defaults", e)
+            }
+        }
+
+        private fun setLockScreenWallpaper(context: Context) {
+            try {
+                val resId = context.resources.getIdentifier("lockscreen_contact", "raw", context.packageName)
+                if (resId == 0) return
+
+                val bitmap = BitmapFactory.decodeResource(context.resources, resId) ?: return
+                val wm = WallpaperManager.getInstance(context)
+                wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+                bitmap.recycle()
+
+                AppLogger.d("CognitiveOS", "Lock screen wallpaper set")
+            } catch (e: Exception) {
+                AppLogger.e("CognitiveOS", "Failed to set lock screen wallpaper", e)
             }
         }
     }
