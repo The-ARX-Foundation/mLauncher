@@ -1,6 +1,7 @@
 {
   "HOME_APPS_NUM": 4,
   "HOME_LOCKED": true,
+  "SETTINGS_LOCKED": true,
   "SHOW_WEATHER": false,
   "GPS_LOCATION": false,
   "SHOW_DAILY_WORD": false,
